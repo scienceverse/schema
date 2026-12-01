@@ -1,0 +1,46 @@
+name: Sync bibr schema
+
+# Copies bibr's generated export schemas from scienceverse/bibr main and opens
+# a pull request when they changed. paper.json is the strict schema with only
+# its $id changed. Needs "Allow GitHub Actions to create and approve pull
+# requests" (Settings > Actions > General).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy the artifacts from bibr main
+        run: |
+          set -euo pipefail
+          base=https://raw.githubusercontent.com/scienceverse/bibr/main/docs/schema
+          for f in bibr-export-v12.schema.json bibr-export-v12-reader.schema.json; do
+            curl -fsSL "$base/$f" -o "$f"
+          done
+          python3 - <<'PY'
+          import json
+          d = json.load(open("bibr-export-v12.schema.json"))
+          d["$id"] = "https://scienceverse.org/schema/paper.json"
+          open("paper.json", "w").write(json.dumps(d, indent=2, sort_keys=True) + "\n")
+          PY
+          version=$(python3 -c 'import json; print(json.load(open("paper.json"))["properties"]["schema_version"]["const"])')
+          echo "SCHEMA_VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Open a pull request
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: sync/bibr-schema
+          commit-message: Sync bibr export schema ${{ env.SCHEMA_VERSION }}
+          title: Sync bibr export schema ${{ env.SCHEMA_VERSION }}
+          body: |
+            Copied from scienceverse/bibr `main` (`docs/schema/`) by the weekly sync.
+            Before merging, update the version and source commit in README.md and index.qmd.

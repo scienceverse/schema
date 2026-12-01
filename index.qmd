@@ -3,8 +3,13 @@ The following JSON schemas describe ScienceVerse objects.
 ## bibr paper exports
 
 [`paper.json`](paper.json) is the strict schema for the current **bibr 12.2**
-export. It requires `schema_version: "12.2"`, every root table, and every
-column the exporter always emits; unknown keys are rejected.
+export. It requires `schema_version: "12.6"`, every root table, and every
+column the exporter always emits; unknown keys are rejected. Schema 12.6
+adds what a publisher's XML declares beyond the text (`supplement`,
+`subject`, `contributor`, `review`, `review_text`, `metadata.article_type`,
+`affiliation.ror`, `funding.funder_doi`) and inline formatting
+(`text[].formatted`, `metadata.title_formatted`,
+`metadata.abstract_formatted`); these are omitted when absent.
 
 Use [`bibr-export-v12-reader.schema.json`](bibr-export-v12-reader.schema.json)
 to consume exports across **12.x** minor versions. It accepts unknown keys
@@ -19,7 +24,7 @@ and funding match tables. The old ScienceVerse contract remains available as
 also preserved below.
 
 The versioned bibr schemas are unmodified generated artifacts from
-[bibr commit 2da14cc](https://github.com/scienceverse/bibr/commit/2da14cce8d34c00e701f706e3cf415943a1f46f3)
+[bibr commit 7e4559c](https://github.com/scienceverse/bibr/commit/7e4559c9e3f642ce28173a70ed8f46adb215ab9f)
 and retain their canonical identifiers under `https://bibr.org/schema/`.
 `paper.json` contains the same strict contract with its ScienceVerse identifier.
 
