@@ -12,7 +12,6 @@
           "type": "integer"
         },
         "author_ids": {
-          "default": [],
           "description": "author[].author_id of every author with this affiliation, in byline order.",
           "items": {
             "minimum": 1,
@@ -59,7 +58,7 @@
         },
         "ror": {
           "default": null,
-          "description": "ROR ID the input itself declares for this affiliation, as a URI (https://ror.org/...). A ROR ID bibr looked up is in affiliation_match. Omitted when the input declares none.",
+          "description": "ROR ID the input itself declares for this affiliation, as a URI (https://ror.org/...). A ROR ID bibr looked up is in affiliation_match; null when the input declares none.",
           "pattern": "^https://ror\\.org/0[a-z0-9]{6}[0-9]{2}$",
           "title": "Ror",
           "type": [
@@ -80,7 +79,8 @@
         "department",
         "city",
         "country",
-        "author_ids"
+        "author_ids",
+        "ror"
       ],
       "title": "AffiliationExport",
       "type": "object"
@@ -174,7 +174,6 @@
           "type": "boolean"
         },
         "credit_roles": {
-          "default": [],
           "description": "CRediT roles matched from role, as NISO term URIs (https://credit.niso.org/contributor-roles/...); empty when none matched.",
           "items": {
             "pattern": "^https://credit\\.niso\\.org/contributor-roles/[a-z-]+/$",
@@ -228,7 +227,6 @@
           ]
         },
         "role": {
-          "default": [],
           "description": "Contribution roles from the author-contributions statement, as printed; empty when the paper has none.",
           "items": {
             "type": "string"
@@ -259,6 +257,77 @@
         "credit_roles"
       ],
       "title": "AuthorExport",
+      "type": "object"
+    },
+    "BibAuthorExport": {
+      "additionalProperties": false,
+      "description": "One structured author parsed from a reference entry's printed ``bib[].authors`` string.\n\nKept as a flat relational table keyed by ``(bib_id, position)`` so ``bib[]``\nstays flat for R/SQL/Parquet consumers while still exposing structured cited\nnames for bibliometrics and citation networks.",
+      "properties": {
+        "bib_author_id": {
+          "description": "Primary key; 1-based position across the paper.",
+          "minimum": 1,
+          "title": "Bib Author Id",
+          "type": "integer"
+        },
+        "bib_id": {
+          "description": "bib[].bib_id of the reference entry.",
+          "minimum": 1,
+          "title": "Bib Id",
+          "type": "integer"
+        },
+        "family": {
+          "default": null,
+          "description": "Family name; null for group or unsplittable names.",
+          "title": "Family",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "given": {
+          "default": null,
+          "description": "Given name(s) or initials; null for group or unsplittable names.",
+          "title": "Given",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "literal": {
+          "default": null,
+          "description": "Whole name of a group/organization author or an unsplittable name string; given and family are null then. Null for parsed personal names.",
+          "title": "Literal",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "position": {
+          "description": "1-based author position within the reference entry.",
+          "minimum": 1,
+          "title": "Position",
+          "type": "integer"
+        },
+        "suffix": {
+          "default": null,
+          "description": "Name suffix such as 'Jr.' or 'III'.",
+          "title": "Suffix",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "bib_author_id",
+        "bib_id",
+        "position",
+        "given",
+        "family",
+        "suffix",
+        "literal"
+      ],
+      "title": "BibAuthorExport",
       "type": "object"
     },
     "BibExport": {
@@ -410,7 +479,8 @@
         },
         "pmid": {
           "default": null,
-          "description": "PubMed identifier.",
+          "description": "PubMed identifier (digits only).",
+          "pattern": "^[0-9]+$",
           "title": "Pmid",
           "type": [
             "string",
@@ -783,7 +853,6 @@
         }
       },
       "required": [
-        "bib_id",
         "service",
         "service_id",
         "score",
@@ -805,7 +874,8 @@
         "url",
         "license_url",
         "license_spdx",
-        "funder"
+        "funder",
+        "bib_id"
       ],
       "title": "BibMatchExport",
       "type": "object"
@@ -914,6 +984,7 @@
         },
         "page_number": {
           "description": "1-based page.",
+          "minimum": 1,
           "title": "Page Number",
           "type": [
             "integer",
@@ -922,6 +993,7 @@
         },
         "source_index": {
           "description": "Position of the caption in the source order.",
+          "minimum": 0,
           "title": "Source Index",
           "type": "integer"
         },
@@ -954,18 +1026,22 @@
         "bib_ids": {
           "description": "bib[].bib_id values the candidate links to.",
           "items": {
+            "minimum": 1,
             "type": "integer"
           },
           "title": "Bib Ids",
           "type": "array"
         },
         "confidence": {
-          "description": "Detector confidence.",
+          "description": "Detector confidence, 0\u20131.",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Confidence",
           "type": "number"
         },
         "end": {
           "description": "End character offset (exclusive).",
+          "minimum": 0,
           "title": "End",
           "type": "integer"
         },
@@ -992,6 +1068,7 @@
         },
         "start": {
           "description": "Start character offset within the sentence.",
+          "minimum": 0,
           "title": "Start",
           "type": "integer"
         },
@@ -1002,6 +1079,7 @@
         },
         "text_id": {
           "description": "text[].text_id of the sentence.",
+          "minimum": 1,
           "title": "Text Id",
           "type": "integer"
         }
@@ -1023,7 +1101,7 @@
     },
     "CitationLinkingExport": {
       "additionalProperties": false,
-      "description": "Evidence-bearing receipt for inline citation linking.",
+      "description": "Evidence-bearing receipt for inline citation linking (opt-in ``include_diagnostics``).",
       "properties": {
         "candidates": {
           "description": "Every candidate considered.",
@@ -1034,7 +1112,9 @@
           "type": "array"
         },
         "resolved_candidate_fraction": {
-          "description": "Share of candidates linked to at least one reference.",
+          "description": "Share of candidates linked to at least one reference, 0\u20131.",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Resolved Candidate Fraction",
           "type": [
             "number",
@@ -1050,7 +1130,9 @@
           "type": "object"
         },
         "unique_linked_bib_fraction": {
-          "description": "Share of references cited at least once.",
+          "description": "Share of references cited at least once, 0\u20131.",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Unique Linked Bib Fraction",
           "type": [
             "number",
@@ -1150,7 +1232,6 @@
           ]
         },
         "role": {
-          "default": [],
           "description": "Roles as printed, e.g. 'Academic Editor' or 'Reviewer'.",
           "items": {
             "type": "string"
@@ -1343,6 +1424,7 @@
         },
         "page": {
           "description": "1-based page, when known.",
+          "minimum": 1,
           "title": "Page",
           "type": [
             "integer",
@@ -1356,6 +1438,7 @@
         },
         "region_index": {
           "description": "0-based region position on the page; see the model description.",
+          "minimum": 0,
           "title": "Region Index",
           "type": [
             "integer",
@@ -1381,11 +1464,13 @@
         },
         "repeated_header_footer_count": {
           "description": "On how many pages the same DOI appears as header or footer furniture.",
+          "minimum": 0,
           "title": "Repeated Header Footer Count",
           "type": "integer"
         },
         "section_id": {
           "description": "section[].section_id, when known.",
+          "minimum": 1,
           "title": "Section Id",
           "type": [
             "integer",
@@ -1417,6 +1502,7 @@
         },
         "text_id": {
           "description": "text[].text_id of the sentence, when from text.",
+          "minimum": 1,
           "title": "Text Id",
           "type": [
             "integer",
@@ -1454,11 +1540,13 @@
         },
         "refs_enriched": {
           "description": "References with at least one bib_match row.",
+          "minimum": 0,
           "title": "Refs Enriched",
           "type": "integer"
         },
         "refs_total": {
           "description": "References in bib[].",
+          "minimum": 0,
           "title": "Refs Total",
           "type": "integer"
         }
@@ -1471,106 +1559,81 @@
       "title": "EnrichmentExport",
       "type": "object"
     },
-    "EqExport": {
+    "EquationExport": {
       "additionalProperties": false,
-      "description": "One statistical or mathematical expression found in a sentence,\ne.g. ``t(28) = 2.10``.",
+      "description": "One mathematical equation (e.g. a display LaTeX formula).\n\nKept apart from ``text[]`` (no ``\"[equation]\"`` sentinel) and from\n``stat[]`` (reported inline statistics such as ``t(28) = 2.10``).",
       "properties": {
-        "comp": {
-          "description": "Comparator, normalized: '<=' is '\u2264', '>=' is '\u2265', '<<' is '\u226a' and '>>' is '\u226b'.",
-          "enum": [
-            "=",
-            "<",
-            ">",
-            "\u2264",
-            "\u2265",
-            "\u2248",
-            "\u2260",
-            "\u226a",
-            "\u226b",
-            "~"
-          ],
-          "title": "Comp",
-          "type": "string"
+        "equation_id": {
+          "description": "Primary key; 1-based position in document order.",
+          "minimum": 1,
+          "title": "Equation Id",
+          "type": "integer"
         },
-        "df": {
-          "description": "Degrees of freedom printed with the left-hand side, e.g. '28' for t(28); null when none.",
-          "title": "Df",
+        "label": {
+          "default": null,
+          "description": "Printed equation number or label without surrounding parentheses, e.g. '1' or '2a'; null when unlabeled.",
+          "title": "Label",
           "type": [
             "string",
             "null"
           ]
         },
-        "end": {
+        "latex": {
+          "description": "Equation expression as extracted (LaTeX from OCR/formula model/XML/DOCX, or plain text when read from a PDF text layer without formula recognition).",
+          "title": "Latex",
+          "type": "string"
+        },
+        "page_number": {
           "default": null,
-          "description": "Where the printed expression ends (exclusive), in the same units as start.",
-          "minimum": 0,
-          "title": "End",
+          "description": "1-based page the equation starts on; null for inputs without pages.",
+          "minimum": 1,
+          "title": "Page Number",
           "type": [
             "integer",
             "null"
           ]
         },
-        "eq_id": {
-          "description": "Primary key; 1-based position.",
-          "minimum": 1,
-          "title": "Eq Id",
-          "type": "integer"
-        },
-        "grp_id": {
-          "description": "Group of expressions reported together, e.g. the t, p and d of one test.",
-          "minimum": 1,
-          "title": "Grp Id",
-          "type": "integer"
-        },
-        "lhs": {
-          "description": "Left-hand side, e.g. 't', 'p' or 'F'.",
-          "title": "Lhs",
-          "type": "string"
-        },
-        "rhs": {
-          "description": "Right-hand side, e.g. '2.10' or '.003'.",
-          "title": "Rhs",
-          "type": "string"
-        },
-        "start": {
+        "paragraph_id": {
           "default": null,
-          "description": "Where the printed expression starts in text[].text of text_id: a 0-based offset in Unicode code points; null when it could not be located.",
-          "minimum": 0,
-          "title": "Start",
+          "description": "Document-order paragraph slot (1-based) where a display equation appeared, allowing reading-order interleaving with text[]; null when unknown.",
+          "minimum": 1,
+          "title": "Paragraph Id",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "section_id": {
+          "default": null,
+          "description": "section[].section_id of the section containing the equation; null before the first section or when unknown.",
+          "minimum": 1,
+          "title": "Section Id",
           "type": [
             "integer",
             "null"
           ]
         },
         "text_id": {
-          "description": "text[].text_id of the sentence containing the expression.",
+          "default": null,
+          "description": "text[].text_id for an inline equation inside a sentence; null for a standalone display equation.",
           "minimum": 1,
           "title": "Text Id",
-          "type": "integer"
-        },
-        "verbatim": {
-          "default": null,
-          "description": "The expression exactly as printed (text[].text sliced by start and end); null when it could not be located.",
-          "title": "Verbatim",
           "type": [
-            "string",
+            "integer",
             "null"
           ]
         }
       },
       "required": [
-        "eq_id",
+        "equation_id",
+        "label",
+        "latex",
+        "section_id",
+        "paragraph_id",
         "text_id",
-        "start",
-        "end",
-        "grp_id",
-        "verbatim",
-        "lhs",
-        "df",
-        "comp",
-        "rhs"
+        "page_number"
       ],
-      "title": "EqExport",
+      "title": "EquationExport",
       "type": "object"
     },
     "ExpectedIdentityExport": {
@@ -1900,10 +1963,10 @@
         },
         "mode": {
           "default": null,
-          "description": "The run mode that produced this export: 'fast' (no LLM call: the local models read the title, authors, abstract, references and sections) or 'full' (the configured LLM is used). A --no-llm run is 'full' with extraction.llm null. Omitted before schema 12.4.",
+          "description": "The run mode that produced this export: 'standard' (default, no LLM call: the local models read the title, authors, abstract, references and sections; written as 'fast' in schema 12.4\u201312.5) or 'xl' (adds OCR and the configured LLM; written as 'full' in schema 12.4\u201312.5). A --no-llm run is 'xl' with extraction.llm null. Omitted before schema 12.4.",
           "enum": [
-            "fast",
-            "full",
+            "standard",
+            "xl",
             null
           ],
           "title": "Mode",
@@ -2253,7 +2316,6 @@
       "description": "One funder parsed from the funding statement.",
       "properties": {
         "award_ids": {
-          "default": [],
           "description": "Grant or award numbers attributed to this funder, as printed.",
           "items": {
             "type": "string"
@@ -2268,7 +2330,7 @@
         },
         "funder_doi": {
           "default": null,
-          "description": "The funder's Open Funder Registry DOI the input itself declares, bare and lowercase (10.13039/...). A funder bibr looked up is in funding_match. Omitted when the input declares none.",
+          "description": "The funder's Open Funder Registry DOI the input itself declares, bare and lowercase (10.13039/...). A funder bibr looked up is in funding_match; null when the input declares none.",
           "pattern": "^10\\.[0-9]{4,9}/[^\\sA-Z]+$",
           "title": "Funder Doi",
           "type": [
@@ -2286,7 +2348,8 @@
       "required": [
         "funding_id",
         "funder",
-        "award_ids"
+        "award_ids",
+        "funder_doi"
       ],
       "title": "FundingExport",
       "type": "object"
@@ -2495,6 +2558,7 @@
         "attempt": {
           "default": 1,
           "description": "Attempt number; currently always 1.",
+          "minimum": 1,
           "title": "Attempt",
           "type": "integer"
         },
@@ -2668,7 +2732,7 @@
     },
     "MetadataExport": {
       "additionalProperties": false,
-      "description": "Paper-level metadata, as printed in the paper.\n\nScalars only (``keywords`` is the one list), so R consumers can call\n``as.data.frame(metadata)`` (metacheck's ``.read_bibr``). How the values\nwere produced lives under ``extraction``; the input file under ``source``.",
+      "description": "Paper-level metadata, as printed in the paper.\n\nFlat scalars (plus ``keywords``, the one string list). How the values were\nproduced lives under ``extraction``; the input file under ``source``.",
       "properties": {
         "abstract": {
           "default": null,
@@ -2681,7 +2745,7 @@
         },
         "abstract_formatted": {
           "default": null,
-          "description": "The abstract with its inline formatting, in the markup of text[].formatted. Omitted when the abstract prints none or none was read.",
+          "description": "The abstract with its inline formatting, in the markup of text[].formatted; null when the abstract prints none or none was read.",
           "title": "Abstract Formatted",
           "type": [
             "string",
@@ -2690,7 +2754,7 @@
         },
         "article_type": {
           "default": null,
-          "description": "The publisher's own article type, as the input declares it (JATS article-type), lowercase, e.g. 'research-article' or 'correction'. paper_type is bibr's own classification. Omitted when the input declares none.",
+          "description": "The publisher's own article type, as the input declares it (JATS article-type), lowercase, e.g. 'research-article' or 'correction'. paper_type is bibr's own classification; null when the input declares none.",
           "title": "Article Type",
           "type": [
             "string",
@@ -2762,7 +2826,8 @@
         },
         "issn": {
           "default": null,
-          "description": "The journal ISSN, as printed.",
+          "description": "The journal ISSN, normalized to NNNN-NNNC (uppercase X); null when absent.",
+          "pattern": "^[0-9]{4}-[0-9]{3}[0-9X]$",
           "title": "Issn",
           "type": [
             "string",
@@ -2771,7 +2836,7 @@
         },
         "issue": {
           "default": null,
-          "description": "The paper's own issue, as printed. A fast run leaves it empty unless the input declares it or the paper's printed citation gives it (extraction.diagnostics.self_citation).",
+          "description": "The paper's own issue, as printed. A standard run leaves it empty unless the input declares it or the paper's printed citation gives it (extraction.diagnostics.self_citation).",
           "title": "Issue",
           "type": [
             "string",
@@ -2930,6 +2995,7 @@
         "pmcid": {
           "default": null,
           "description": "PubMed Central ID (PMC\u2026), when the input declares one.",
+          "pattern": "^PMC[0-9]+$",
           "title": "Pmcid",
           "type": [
             "string",
@@ -2938,7 +3004,8 @@
         },
         "pmid": {
           "default": null,
-          "description": "PubMed ID, when the input declares one.",
+          "description": "PubMed ID (digits only), when the input declares one.",
+          "pattern": "^[0-9]+$",
           "title": "Pmid",
           "type": [
             "string",
@@ -2966,7 +3033,7 @@
         },
         "publisher": {
           "default": null,
-          "description": "The publisher, as printed. A fast run leaves it empty unless the input declares it.",
+          "description": "The publisher, as printed. A standard run leaves it empty unless the input declares it.",
           "title": "Publisher",
           "type": [
             "string",
@@ -2983,7 +3050,7 @@
         },
         "title_formatted": {
           "default": null,
-          "description": "The title with its inline formatting (italic, bold, sub- and superscript) in the markup of text[].formatted. Omitted when the title prints none or none was read.",
+          "description": "The title with its inline formatting (italic, bold, sub- and superscript) in the markup of text[].formatted; null when the title prints none or none was read.",
           "title": "Title Formatted",
           "type": [
             "string",
@@ -3002,7 +3069,9 @@
       },
       "required": [
         "title",
+        "title_formatted",
         "abstract",
+        "abstract_formatted",
         "keywords",
         "doi",
         "pmid",
@@ -3010,6 +3079,7 @@
         "arxiv",
         "language",
         "paper_type",
+        "article_type",
         "oecd_l1",
         "oecd_l2",
         "journal",
@@ -3674,6 +3744,7 @@
       "properties": {
         "credible_starts": {
           "description": "Entries that start like a reference.",
+          "minimum": 0,
           "title": "Credible Starts",
           "type": [
             "integer",
@@ -3722,7 +3793,7 @@
     },
     "ReferenceYieldExport": {
       "additionalProperties": false,
-      "description": "How many references were found, and how the reference section was split.",
+      "description": "How many references were found, and how the reference section was split\n(opt-in ``include_diagnostics``).",
       "properties": {
         "attempts": {
           "description": "Every segmentation attempt.",
@@ -3734,6 +3805,7 @@
         },
         "credible_source_starts": {
           "description": "Entry starts visible in the source reference section.",
+          "minimum": 0,
           "title": "Credible Source Starts",
           "type": [
             "integer",
@@ -3741,12 +3813,15 @@
           ]
         },
         "duplicate_rate": {
-          "description": "Share of entries that duplicate another.",
+          "description": "Share of entries that duplicate another, 0\u20131.",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Duplicate Rate",
           "type": "number"
         },
         "parsed_count": {
           "description": "Entries parsed.",
+          "minimum": 0,
           "title": "Parsed Count",
           "type": "integer"
         },
@@ -3770,7 +3845,9 @@
           "type": "array"
         },
         "source_character_coverage": {
-          "description": "Share of the reference section's characters covered by entries.",
+          "description": "Share of the reference section's characters covered by entries, 0\u20131.",
+          "maximum": 1,
+          "minimum": 0,
           "title": "Source Character Coverage",
           "type": [
             "number",
@@ -3779,6 +3856,7 @@
         },
         "valid_count": {
           "description": "Parsed entries that passed validity checks.",
+          "minimum": 0,
           "title": "Valid Count",
           "type": "integer"
         }
@@ -3869,6 +3947,7 @@
         },
         "index": {
           "description": "0-based position of the region among its page's regions after OCR post-processing.",
+          "minimum": 0,
           "title": "Index",
           "type": "integer"
         },
@@ -3906,11 +3985,13 @@
         },
         "read_as": {
           "default": null,
-          "description": "How the text-layer OCR backend (--ocr text-layer, or the automatic fallback to it) read the region: 'text' (the PDF's text), 'table_rebuilt' (a table rebuilt from glyph positions: merged cells and multi-line cells may be split), 'formula_plain' (a display formula as plain text, not LaTeX) or 'unread' (no usable text in the layer: the region is empty). Omitted on every other route, and before schema 12.4.",
+          "description": "How the text-layer OCR backend (--ocr text-layer, or the automatic fallback to it) read the region: 'text' (the PDF's text), 'table_rebuilt' (a table rebuilt from glyph positions: merged cells and multi-line cells may be split), 'table_tsr' (a table structured by the local table-structure specialist with PDF words snapped to cells), 'formula_plain' (a display formula as plain text, not LaTeX), 'formula_latex' (a display formula reconstructed as verified LaTeX by the local formula specialist) or 'unread' (no usable text in the layer: the region is empty). Omitted on every other route, and before schema 12.4 ('table_tsr' and 'formula_latex' added in schema 12.7).",
           "enum": [
             "text",
             "table_rebuilt",
+            "table_tsr",
             "formula_plain",
+            "formula_latex",
             "unread",
             null
           ],
@@ -3923,6 +4004,7 @@
         "section_id": {
           "default": null,
           "description": "section[].section_id the region was assigned to.",
+          "minimum": 1,
           "title": "Section Id",
           "type": [
             "integer",
@@ -3966,7 +4048,6 @@
       "description": "One peer-review document published with the paper: a decision letter,\nreferee report, author response or assessment. Its paragraphs are in\n``review_text[]``, never in ``text[]``.",
       "properties": {
         "contributor_ids": {
-          "default": [],
           "description": "contributor[].contributor_id of the reviewers or editors who wrote it.",
           "items": {
             "minimum": 1,
@@ -4174,7 +4255,7 @@
           "type": "integer"
         },
         "section_type": {
-          "description": "Section role (IMRaD plus front and back matter). 'figure', 'table' and 'footnote' mark a printed heading over floats or notes, such as 'Footnotes'; the notes themselves are footnote[] rows, not this section's text. How the role was decided is in extraction.diagnostics.section_classification.",
+          "description": "Section role (IMRaD plus front and back matter). How the role was decided is in extraction.diagnostics.section_classification.",
           "enum": [
             "title",
             "abstract",
@@ -4192,9 +4273,6 @@
             "author_contributions",
             "coi",
             "ethics",
-            "footnote",
-            "table",
-            "figure",
             "unknown",
             null
           ],
@@ -4412,6 +4490,108 @@
       "title": "SourceExport",
       "type": "object"
     },
+    "StatExport": {
+      "additionalProperties": false,
+      "description": "One reported statistical or mathematical comparison found in a sentence,\ne.g. ``t(28) = 2.10`` or ``p < .001``.",
+      "properties": {
+        "comp": {
+          "description": "Comparator, normalized: '<=' is '\u2264', '>=' is '\u2265', '<<' is '\u226a' and '>>' is '\u226b'.",
+          "enum": [
+            "=",
+            "<",
+            ">",
+            "\u2264",
+            "\u2265",
+            "\u2248",
+            "\u2260",
+            "\u226a",
+            "\u226b",
+            "~"
+          ],
+          "title": "Comp",
+          "type": "string"
+        },
+        "df": {
+          "description": "Degrees of freedom printed with the left-hand side, e.g. '28' for t(28); null when none.",
+          "title": "Df",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "end": {
+          "default": null,
+          "description": "Where the printed expression ends (exclusive), in the same units as start.",
+          "minimum": 0,
+          "title": "End",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "grp_id": {
+          "description": "Group of statistics reported together, e.g. the t, p and d of one test.",
+          "minimum": 1,
+          "title": "Grp Id",
+          "type": "integer"
+        },
+        "lhs": {
+          "description": "Left-hand side, e.g. 't', 'p' or 'F'.",
+          "title": "Lhs",
+          "type": "string"
+        },
+        "rhs": {
+          "description": "Right-hand side, e.g. '2.10' or '.003'.",
+          "title": "Rhs",
+          "type": "string"
+        },
+        "start": {
+          "default": null,
+          "description": "Where the printed expression starts in text[].text of text_id: a 0-based offset in Unicode code points; null when it could not be located.",
+          "minimum": 0,
+          "title": "Start",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "stat_id": {
+          "description": "Primary key; 1-based position.",
+          "minimum": 1,
+          "title": "Stat Id",
+          "type": "integer"
+        },
+        "text_id": {
+          "description": "text[].text_id of the sentence containing the statistic.",
+          "minimum": 1,
+          "title": "Text Id",
+          "type": "integer"
+        },
+        "verbatim": {
+          "default": null,
+          "description": "The expression exactly as printed (text[].text sliced by start and end); null when it could not be located.",
+          "title": "Verbatim",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "stat_id",
+        "text_id",
+        "start",
+        "end",
+        "grp_id",
+        "verbatim",
+        "lhs",
+        "df",
+        "comp",
+        "rhs"
+      ],
+      "title": "StatExport",
+      "type": "object"
+    },
     "SubjectExport": {
       "additionalProperties": false,
       "description": "One classified subject term the input declares, with the scheme it\nbelongs to. Author keywords stay in ``metadata.keywords``.",
@@ -4555,7 +4735,7 @@
       "properties": {
         "caption": {
           "default": null,
-          "description": "Caption as printed, starting with its label when one is printed ('Figure 2. Mean ratings\u2026').",
+          "description": "Caption as printed, starting with its label when one is printed ('Table 1. Mean ratings\u2026').",
           "title": "Caption",
           "type": [
             "string",
@@ -4572,6 +4752,16 @@
           },
           "title": "Contents",
           "type": "array"
+        },
+        "header_rows": {
+          "default": null,
+          "description": "Number of leading rows in html that form the table header (thead rows; multi-level headers are flattened into contents[0]); null when unknown.",
+          "minimum": 0,
+          "title": "Header Rows",
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "html": {
           "default": null,
@@ -4635,23 +4825,36 @@
         "html",
         "contents",
         "caption",
-        "page_number"
+        "page_number",
+        "header_rows"
       ],
       "title": "TableExport",
       "type": "object"
     },
     "TextExport": {
       "additionalProperties": false,
-      "description": "One row of the document text, in reading order: a sentence of the body,\nor a whole caption or footnote.",
+      "description": "One row of the document text, in reading order: a sentence of the body,\nabstract or reference list, or a whole caption or footnote.\n\nDisplay equations are no longer placed here \u2014 they live in ``equation[]``\nwith their ``paragraph_id`` preserving document reading order.",
       "properties": {
         "formatted": {
           "default": null,
-          "description": "The row with its inline formatting, when it prints any: text marked up with <i>, <b>, <sub> and <sup> only, and &amp;, &lt; and &gt; escaped, so removing the tags and undoing the escapes gives text exactly. For a display equation (text '[equation]'), the expression as the input gives it (LaTeX from OCR). Null otherwise.",
+          "description": "The row with its inline formatting, when it prints any: text marked up with <i>, <b>, <sub> and <sup> only, and &amp;, &lt; and &gt; escaped, so removing the tags and undoing the escapes gives text exactly. Null when the row prints no inline formatting.",
           "title": "Formatted",
           "type": [
             "string",
             "null"
           ]
+        },
+        "kind": {
+          "description": "Role of this text row: 'body' (main narrative text), 'abstract' (abstract section sentences), 'caption' (figure, table or supplement caption), 'footnote' (footnote or endnote text), or 'reference' (bibliography entry text).",
+          "enum": [
+            "body",
+            "abstract",
+            "caption",
+            "footnote",
+            "reference"
+          ],
+          "title": "Kind",
+          "type": "string"
         },
         "page_number": {
           "description": "1-based page the sentence starts on; null for inputs without pages.",
@@ -4669,7 +4872,7 @@
           "type": "integer"
         },
         "section_id": {
-          "description": "section[].section_id of the section the sentence belongs to; null for a caption or footnote row (figure[], table[] and footnote[] point at those by text_id) and before the first section.",
+          "description": "section[].section_id of the section the sentence belongs to; null for a caption or footnote row (figure[], table[], supplement[] and footnote[] point at those by text_id) and before the first section.",
           "minimum": 1,
           "title": "Section Id",
           "type": [
@@ -4678,7 +4881,7 @@
           ]
         },
         "text": {
-          "description": "The row as plain text: one sentence of the body, or a whole caption or footnote, which can hold several sentences. A display equation is the placeholder '[equation]', with the expression in formatted.",
+          "description": "The row as plain text: one sentence of the body, abstract or reference list, or a whole caption or footnote, which can hold several sentences.",
           "title": "Text",
           "type": "string"
         },
@@ -4690,11 +4893,12 @@
         }
       },
       "required": [
-        "text",
         "text_id",
         "paragraph_id",
         "section_id",
         "page_number",
+        "kind",
+        "text",
         "formatted"
       ],
       "title": "TextExport",
@@ -4818,7 +5022,7 @@
     },
     "UrlExport": {
       "additionalProperties": false,
-      "description": "One hyperlink found in the text.",
+      "description": "One hyperlink found in the text or in a table cell.",
       "properties": {
         "end": {
           "default": null,
@@ -4855,7 +5059,7 @@
         },
         "table_id": {
           "default": null,
-          "description": "table[].table_id of the table whose cell prints the link. Omitted for a link in a sentence, and before schema 12.5.",
+          "description": "table[].table_id of the table whose cell prints the link; null for a link in a sentence.",
           "minimum": 1,
           "title": "Table Id",
           "type": [
@@ -4884,6 +5088,7 @@
         "href",
         "link_text",
         "text_id",
+        "table_id",
         "start",
         "end"
       ],
@@ -4920,16 +5125,19 @@
       "properties": {
         "cached_input_tokens": {
           "description": "Input tokens served from the provider cache.",
+          "minimum": 0,
           "title": "Cached Input Tokens",
           "type": "integer"
         },
         "calls": {
           "description": "Number of calls.",
+          "minimum": 0,
           "title": "Calls",
           "type": "integer"
         },
         "input_tokens": {
           "description": "Input tokens, including cached ones.",
+          "minimum": 0,
           "title": "Input Tokens",
           "type": "integer"
         },
@@ -4949,6 +5157,7 @@
         },
         "output_tokens": {
           "description": "Output tokens.",
+          "minimum": 0,
           "title": "Output Tokens",
           "type": "integer"
         },
@@ -4963,6 +5172,7 @@
         },
         "total_tokens": {
           "description": "Input plus output tokens.",
+          "minimum": 0,
           "title": "Total Tokens",
           "type": "integer"
         }
@@ -4986,26 +5196,31 @@
       "properties": {
         "cached_input_tokens": {
           "description": "Input tokens served from the provider cache.",
+          "minimum": 0,
           "title": "Cached Input Tokens",
           "type": "integer"
         },
         "calls": {
           "description": "Number of calls.",
+          "minimum": 0,
           "title": "Calls",
           "type": "integer"
         },
         "input_tokens": {
           "description": "Input tokens, including cached ones.",
+          "minimum": 0,
           "title": "Input Tokens",
           "type": "integer"
         },
         "output_tokens": {
           "description": "Output tokens.",
+          "minimum": 0,
           "title": "Output Tokens",
           "type": "integer"
         },
         "total_tokens": {
           "description": "Input plus output tokens.",
+          "minimum": 0,
           "title": "Total Tokens",
           "type": "integer"
         }
@@ -5027,11 +5242,13 @@
         "blocking": {
           "default": 0,
           "description": "Issues that block promotion.",
+          "minimum": 0,
           "title": "Blocking",
           "type": "integer"
         },
         "errors": {
           "description": "Issues with severity 'error'.",
+          "minimum": 0,
           "title": "Errors",
           "type": "integer"
         },
@@ -5051,6 +5268,7 @@
         },
         "warnings": {
           "description": "Issues with severity 'warning'.",
+          "minimum": 0,
           "title": "Warnings",
           "type": "integer"
         }
@@ -5076,12 +5294,14 @@
           "type": "boolean"
         },
         "code": {
-          "description": "Stable issue code, e.g. 'VAL_AUTHOR_BLANK'.",
+          "description": "Stable issue code in UPPER_SNAKE case, e.g. 'VAL_AUTHOR_BLANK'.",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
           "title": "Code",
           "type": "string"
         },
         "count": {
           "description": "Number of occurrences.",
+          "minimum": 0,
           "title": "Count",
           "type": "integer"
         },
@@ -5279,7 +5499,7 @@
           ]
         },
         "target_id": {
-          "description": "Primary key of the referenced row, by xref_type: bib \u2192 bib_id, figure \u2192 figure_id, table \u2192 table_id, foot \u2192 footnote_id. A figure or table reference resolves by the label it prints; extraction.diagnostics.xref_tier says when a paper with no labels fell back to position. Null for equation, section and supplementary references, which name no exported row (the printed label is in contents), and whenever the reference did not resolve.",
+          "description": "Primary key of the referenced row, by xref_type: bib \u2192 bib_id, figure \u2192 figure_id, table \u2192 table_id, footnote \u2192 footnote_id, supplement \u2192 supplement_id, equation \u2192 equation_id, section \u2192 section_id. A figure or table reference resolves by the label it prints; extraction.diagnostics.xref_tier says when a paper with no labels fell back to position. Null whenever the reference could not be resolved to an exported row.",
           "minimum": 1,
           "title": "Target Id",
           "type": [
@@ -5300,13 +5520,13 @@
           "type": "integer"
         },
         "xref_type": {
-          "description": "What kind of item is referenced.",
+          "description": "What kind of item is referenced; matches the target root table name.",
           "enum": [
             "bib",
             "table",
             "figure",
-            "foot",
-            "supplementary",
+            "footnote",
+            "supplement",
             "equation",
             "section"
           ],
@@ -5331,7 +5551,7 @@
       "description": "How one bibliography, figure or table xref was linked.",
       "properties": {
         "tier": {
-          "description": "How the link was made: for a bib reference, the citation detector that found it; for a figure or table reference, 'label' (matched against the printed labels) or 'position' (no float of that kind has a label, so the printed number was taken as a position).",
+          "description": "How the link was made: 'native' when declared directly by input markup (such as JATS <xref>); for a detected bib reference, the citation detector that found it; for a detected figure or table reference, 'label' (matched against the printed labels) or 'position' (no float of that kind has a label, so the printed number was taken as a position).",
           "enum": [
             "numeric",
             "paren_numeric",
@@ -5339,7 +5559,8 @@
             "author_year",
             "llm",
             "label",
-            "position"
+            "position",
+            "native"
           ],
           "title": "Tier",
           "type": "string"
@@ -5362,10 +5583,9 @@
   "$id": "https://scienceverse.org/schema/paper.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "A research paper as extracted by bibr (export schema v12).\n\n``extraction`` holds everything about how the output was produced.\nEverything else is the paper: ``paper_id``, ``schema_version`` and\n``source`` identify the paper and its input file; ``metadata`` and the\nrecord tables ``author``, ``affiliation``, ``funding``, ``text``,\n``section``, ``url``, ``bib``, ``xref``, ``figure``, ``table``, ``footnote``\nand ``eq`` hold what the paper says; the ``*_match`` tables hold what external\nregistries returned for the paper, its affiliations, funders and references.\n\nEvery record table has an integer primary key named ``<table>_id``,\n1-based; the other ``*_id`` columns are foreign keys to the table they name.\nAbsent values are ``null``, never an empty-string or zero sentinel. Every\nroot key is always present; record tables may be empty. Readers dispatch on\nthe presence of the root ``schema_version``. Character offsets count\nUnicode code points of the exported text. Every score and confidence is\n0\u20131. Identifiers use each registry's canonical form: DOIs bare and\nlowercase, ORCID iDs and ROR IDs as https URIs. Every bounding box is\n``[x0, y0, x1, y1]`` in PDF points (1/72 inch) on the page as displayed,\nmeasured from its top-left corner with y increasing downward;\n``extraction.pages`` gives each page's size in the same units.\n\nA tool that writes another extractor's output in this format, or rewrites\nan export, names itself in ``extraction.converter`` and keeps the\nproducer's ``extraction.producer``. A rewrite keeps ``schema_version`` and\nevery key, including those of a later 12.x that the tool does not know.",
+  "description": "A research paper as extracted by bibr (export schema v13).\n\n``extraction`` holds everything about how the output was produced.\nEverything else is the paper: ``paper_id``, ``schema_version`` and\n``source`` identify the paper and its input file; ``metadata`` and the\nrecord tables ``author``, ``affiliation``, ``funding``, ``section``,\n``text``, ``bib``, ``bib_author``, ``xref``, ``url``, ``figure``,\n``table``, ``footnote``, ``equation``, ``stat``, ``supplement``,\n``subject``, ``contributor``, ``review`` and ``review_text`` hold what the\npaper says; the ``*_match`` tables hold what external registries returned\nfor the paper, its affiliations, funders and references.\n\nEvery record table has an integer primary key named ``<table>_id``,\n1-based, as its first field; the other ``*_id`` columns are foreign keys to\nthe table they name. Absent values are ``null``, never an empty-string or\nzero sentinel. Every root key is always present; record tables may be\nempty. Readers dispatch on the presence of the root ``schema_version``.\nCharacter offsets count Unicode code points of the exported text. Every\nscore and confidence is 0\u20131. Identifiers use each registry's canonical\nform: DOIs bare and lowercase, ORCID iDs and ROR IDs as https URIs. Every\nbounding box is ``[x0, y0, x1, y1]`` in PDF points (1/72 inch) on the page\nas displayed, measured from its top-left corner with y increasing downward;\n``extraction.pages`` gives each page's size in the same units.\n\nA tool that writes another extractor's output in this format, or rewrites\nan export, names itself in ``extraction.converter`` and keeps the\nproducer's ``extraction.producer``. A rewrite keeps ``schema_version`` and\nevery key, including those of a later 13.x that the tool does not know.",
   "properties": {
     "affiliation": {
-      "default": [],
       "description": "Distinct byline affiliations: verbatim text, best-effort parsed components, and the authors they belong to.",
       "items": {
         "$ref": "#/$defs/AffiliationExport"
@@ -5374,7 +5594,6 @@
       "type": "array"
     },
     "affiliation_match": {
-      "default": [],
       "description": "ROR organizations matched to affiliation strings; enrichment runs only.",
       "items": {
         "$ref": "#/$defs/AffiliationMatchExport"
@@ -5398,8 +5617,15 @@
       "title": "Bib",
       "type": "array"
     },
+    "bib_author": {
+      "description": "Structured cited authors parsed from each reference entry's bib[].authors.",
+      "items": {
+        "$ref": "#/$defs/BibAuthorExport"
+      },
+      "title": "Bib Author",
+      "type": "array"
+    },
     "bib_match": {
-      "default": [],
       "description": "External-service records matched to reference-list entries, one row per hit.",
       "items": {
         "$ref": "#/$defs/BibMatchExport"
@@ -5408,23 +5634,19 @@
       "type": "array"
     },
     "contributor": {
-      "default": null,
-      "description": "Editors and reviewers credited on the paper, who are not authors. Omitted when the input credits none.",
+      "description": "Editors and reviewers credited on the paper, who are not authors; empty when the input credits none.",
       "items": {
         "$ref": "#/$defs/ContributorExport"
       },
       "title": "Contributor",
-      "type": [
-        "array",
-        "null"
-      ]
+      "type": "array"
     },
-    "eq": {
-      "description": "Statistical and mathematical expressions, split into left-hand side, degrees of freedom, comparator and right-hand side.",
+    "equation": {
+      "description": "Mathematical equations (e.g. display LaTeX formulas), with optional label and document position.",
       "items": {
-        "$ref": "#/$defs/EqExport"
+        "$ref": "#/$defs/EquationExport"
       },
-      "title": "Eq",
+      "title": "Equation",
       "type": "array"
     },
     "extraction": {
@@ -5440,7 +5662,6 @@
       "type": "array"
     },
     "footnote": {
-      "default": [],
       "description": "Footnotes and endnotes: the printed marker and the note's text row.",
       "items": {
         "$ref": "#/$defs/FootnoteExport"
@@ -5449,7 +5670,6 @@
       "type": "array"
     },
     "funding": {
-      "default": [],
       "description": "Funders and award numbers parsed from the funding statement.",
       "items": {
         "$ref": "#/$defs/FundingExport"
@@ -5458,7 +5678,6 @@
       "type": "array"
     },
     "funding_match": {
-      "default": [],
       "description": "ROR organizations matched to printed funder names; enrichment runs only.",
       "items": {
         "$ref": "#/$defs/FundingMatchExport"
@@ -5471,7 +5690,6 @@
       "description": "Paper-level metadata: title, abstract, keywords, DOI, paper type and OECD classification, the paper's own journal/venue identity, and research-integrity statement text."
     },
     "metadata_match": {
-      "default": [],
       "description": "External-service records matched to the paper itself (self-DOI lookup).",
       "items": {
         "$ref": "#/$defs/MetadataMatchExport"
@@ -5480,37 +5698,29 @@
       "type": "array"
     },
     "paper_id": {
-      "description": "Paper identifier and the key that joins this paper's rows across files: the user-supplied --paper-id, else the input file's name without its extension (bibr batch writes its corpus-unique id, the name of the JSON file). A converter uses the name of source.file_name without its extension.",
+      "description": "Paper identifier and the key that joins this paper's rows across files: the user-supplied --paper-id, else the input file's name without its extension (bibr batch writes its corpus-unique id). A converter uses the name of source.file_name without its extension.",
       "minLength": 1,
       "title": "Paper Id",
       "type": "string"
     },
     "review": {
-      "default": null,
-      "description": "Peer-review documents published with the paper. Omitted when the input has none.",
+      "description": "Peer-review documents published with the paper; empty when the input has none.",
       "items": {
         "$ref": "#/$defs/ReviewExport"
       },
       "title": "Review",
-      "type": [
-        "array",
-        "null"
-      ]
+      "type": "array"
     },
     "review_text": {
-      "default": null,
-      "description": "Paragraphs of the peer-review documents, kept apart from text. Omitted when the input has none.",
+      "description": "Paragraphs of the peer-review documents, kept apart from text; empty when the input has none.",
       "items": {
         "$ref": "#/$defs/ReviewTextExport"
       },
       "title": "Review Text",
-      "type": [
-        "array",
-        "null"
-      ]
+      "type": "array"
     },
     "schema_version": {
-      "const": "12.6",
+      "const": "13.0",
       "description": "Export schema version. Its presence at the root is how readers distinguish v11 and later from all earlier versions.",
       "title": "Schema Version",
       "type": "string"
@@ -5527,29 +5737,29 @@
       "$ref": "#/$defs/SourceExport",
       "description": "Identity of the input file: name, SHA-256 digest, and format."
     },
+    "stat": {
+      "description": "Reported statistical and mathematical comparisons found in sentences, split into left-hand side, degrees of freedom, comparator and right-hand side.",
+      "items": {
+        "$ref": "#/$defs/StatExport"
+      },
+      "title": "Stat",
+      "type": "array"
+    },
     "subject": {
-      "default": null,
-      "description": "Classified subject terms the input declares (subject headings, JEL codes, open-science badges), with their scheme. Omitted when it declares none.",
+      "description": "Classified subject terms the input declares (subject headings, JEL codes, open-science badges), with their scheme; empty when it declares none.",
       "items": {
         "$ref": "#/$defs/SubjectExport"
       },
       "title": "Subject",
-      "type": [
-        "array",
-        "null"
-      ]
+      "type": "array"
     },
     "supplement": {
-      "default": null,
-      "description": "Supplementary files the input lists, with label, caption, DOI, URL and media type. Omitted when the input lists none.",
+      "description": "Supplementary files the input lists, with label, caption, DOI, URL and media type; empty when the input lists none.",
       "items": {
         "$ref": "#/$defs/SupplementExport"
       },
       "title": "Supplement",
-      "type": [
-        "array",
-        "null"
-      ]
+      "type": "array"
     },
     "table": {
       "description": "Tables with HTML markup, cell contents, caption and page.",
@@ -5560,7 +5770,7 @@
       "type": "array"
     },
     "text": {
-      "description": "Document text as ordered sentence-level spans, each linked to its paragraph, section and page; caption and footnote rows follow the body.",
+      "description": "Document text as ordered sentence-level spans, each tagged with its kind (body, abstract, caption, footnote, reference) and linked to its paragraph, section and page; caption and footnote rows follow the body.",
       "items": {
         "$ref": "#/$defs/TextExport"
       },
@@ -5568,7 +5778,7 @@
       "type": "array"
     },
     "url": {
-      "description": "Hyperlinks in the text, with link text and source sentence.",
+      "description": "Hyperlinks in the text or table cells, with link text and source location.",
       "items": {
         "$ref": "#/$defs/UrlExport"
       },
@@ -5592,15 +5802,22 @@
     "author",
     "affiliation",
     "funding",
-    "text",
     "section",
-    "url",
+    "text",
     "bib",
+    "bib_author",
     "xref",
+    "url",
     "figure",
     "table",
     "footnote",
-    "eq",
+    "equation",
+    "stat",
+    "supplement",
+    "subject",
+    "contributor",
+    "review",
+    "review_text",
     "metadata_match",
     "affiliation_match",
     "funding_match",
