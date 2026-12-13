@@ -1900,10 +1900,10 @@
         },
         "mode": {
           "default": null,
-          "description": "The run mode that produced this export: 'fast' (no LLM call: the local models read the title, authors, abstract, references and sections) or 'full' (the configured LLM is used). A --no-llm run is 'full' with extraction.llm null. Omitted before schema 12.4.",
+          "description": "The run mode that produced this export: 'standard' (default, no LLM call: the local models read the title, authors, abstract, references and sections; written as 'fast' in schema 12.4\u201312.5) or 'xl' (adds OCR and the configured LLM; written as 'full' in schema 12.4\u201312.5). A --no-llm run is 'xl' with extraction.llm null. Omitted before schema 12.4.",
           "enum": [
-            "fast",
-            "full",
+            "standard",
+            "xl",
             null
           ],
           "title": "Mode",
@@ -2771,7 +2771,7 @@
         },
         "issue": {
           "default": null,
-          "description": "The paper's own issue, as printed. A fast run leaves it empty unless the input declares it or the paper's printed citation gives it (extraction.diagnostics.self_citation).",
+          "description": "The paper's own issue, as printed. A standard run leaves it empty unless the input declares it or the paper's printed citation gives it (extraction.diagnostics.self_citation).",
           "title": "Issue",
           "type": [
             "string",
@@ -2966,7 +2966,7 @@
         },
         "publisher": {
           "default": null,
-          "description": "The publisher, as printed. A fast run leaves it empty unless the input declares it.",
+          "description": "The publisher, as printed. A standard run leaves it empty unless the input declares it.",
           "title": "Publisher",
           "type": [
             "string",
@@ -3906,11 +3906,13 @@
         },
         "read_as": {
           "default": null,
-          "description": "How the text-layer OCR backend (--ocr text-layer, or the automatic fallback to it) read the region: 'text' (the PDF's text), 'table_rebuilt' (a table rebuilt from glyph positions: merged cells and multi-line cells may be split), 'formula_plain' (a display formula as plain text, not LaTeX) or 'unread' (no usable text in the layer: the region is empty). Omitted on every other route, and before schema 12.4.",
+          "description": "How the text-layer OCR backend (--ocr text-layer, or the automatic fallback to it) read the region: 'text' (the PDF's text), 'table_rebuilt' (a table rebuilt from glyph positions: merged cells and multi-line cells may be split), 'table_tsr' (a table structured by the local table-structure specialist with PDF words snapped to cells), 'formula_plain' (a display formula as plain text, not LaTeX), 'formula_latex' (a display formula reconstructed as verified LaTeX by the local formula specialist) or 'unread' (no usable text in the layer: the region is empty). Omitted on every other route, and before schema 12.4 ('table_tsr' and 'formula_latex' added in schema 12.7).",
           "enum": [
             "text",
             "table_rebuilt",
+            "table_tsr",
             "formula_plain",
+            "formula_latex",
             "unread",
             null
           ],
@@ -4572,6 +4574,16 @@
           },
           "title": "Contents",
           "type": "array"
+        },
+        "header_rows": {
+          "default": null,
+          "description": "Number of leading rows in html that form the table header (thead rows; multi-level headers are flattened into contents[0]). Omitted when absent.",
+          "minimum": 0,
+          "title": "Header Rows",
+          "type": [
+            "integer",
+            "null"
+          ]
         },
         "html": {
           "default": null,
@@ -5331,7 +5343,7 @@
       "description": "How one bibliography, figure or table xref was linked.",
       "properties": {
         "tier": {
-          "description": "How the link was made: for a bib reference, the citation detector that found it; for a figure or table reference, 'label' (matched against the printed labels) or 'position' (no float of that kind has a label, so the printed number was taken as a position).",
+          "description": "How the link was made: 'native' when declared directly by input markup (such as JATS <xref>); for a detected bib reference, the citation detector that found it; for a detected figure or table reference, 'label' (matched against the printed labels) or 'position' (no float of that kind has a label, so the printed number was taken as a position).",
           "enum": [
             "numeric",
             "paren_numeric",
@@ -5339,7 +5351,8 @@
             "author_year",
             "llm",
             "label",
-            "position"
+            "position",
+            "native"
           ],
           "title": "Tier",
           "type": "string"
@@ -5510,7 +5523,7 @@
       ]
     },
     "schema_version": {
-      "const": "12.6",
+      "const": "12.7",
       "description": "Export schema version. Its presence at the root is how readers distinguish v11 and later from all earlier versions.",
       "title": "Schema Version",
       "type": "string"

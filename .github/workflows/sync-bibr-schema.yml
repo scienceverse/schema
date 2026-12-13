@@ -23,12 +23,12 @@ jobs:
         run: |
           set -euo pipefail
           base=https://raw.githubusercontent.com/scienceverse/bibr/main/docs/schema
-          for f in bibr-export-v12.schema.json bibr-export-v12-reader.schema.json; do
+          for f in bibr-export-v13.schema.json bibr-export-v13-reader.schema.json bibr-export-v13-core.schema.json; do
             curl -fsSL "$base/$f" -o "$f"
           done
           python3 - <<'PY'
           import json
-          d = json.load(open("bibr-export-v12.schema.json"))
+          d = json.load(open("bibr-export-v13.schema.json"))
           d["$id"] = "https://scienceverse.org/schema/paper.json"
           open("paper.json", "w").write(json.dumps(d, indent=2, sort_keys=True) + "\n")
           PY
