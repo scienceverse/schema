@@ -22,7 +22,7 @@ and reader schemas, the upstream v10 and v11 schemas, and the previous
 ScienceVerse [`paper-v10.5.json`](paper-v10.5.json) contract.
 
 The versioned bibr schemas are unmodified generated artifacts from
-[bibr commit 41e6870](https://github.com/scienceverse/bibr/commit/41e6870b2392dd68222fdb49ed039b8937894318)
+[bibr commit d4a95f5](https://github.com/scienceverse/bibr/commit/d4a95f5d2da3930c78e5a2c51f833e083c104730)
 and retain their canonical identifiers under `https://bibr.org/schema/`.
 `paper.json` contains the same strict contract with its ScienceVerse identifier.
 
